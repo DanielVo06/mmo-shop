@@ -1,0 +1,49 @@
+import os
+from pathlib import Path
+
+import pytest
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
+
+os.environ.setdefault("DATABASE_URL", "mysql+pymysql://mmo:mmo@127.0.0.1:3306/mmo_test")
+os.environ.setdefault("JWT_SECRET", "test-secret")
+os.environ.setdefault("WEBHOOK_SECRET", "test-webhook")
+
+SCHEMA = Path(__file__).resolve().parents[1] / "app" / "schema.sql"
+TABLES = ["transactions", "orders", "product_stocks", "products", "categories", "users"]
+
+
+@pytest.fixture(scope="session")
+def engine():
+    eng = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+    with eng.begin() as c:
+        c.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        for t in TABLES:
+            c.execute(text(f"DROP TABLE IF EXISTS {t}"))
+        c.execute(text("SET FOREIGN_KEY_CHECKS=1"))
+        if SCHEMA.exists():
+            for stmt in SCHEMA.read_text().split(";"):
+                if stmt.strip():
+                    c.execute(text(stmt))
+    yield eng
+
+
+@pytest.fixture()
+def session(engine):
+    Session = sessionmaker(bind=engine, expire_on_commit=False)
+    s = Session()
+    yield s
+    s.close()
+    # Dọn dữ liệu sau mỗi test (không dùng rollback để test đồng thời ở Task 4 vẫn thấy dữ liệu đã commit)
+    with engine.begin() as c:
+        c.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        for t in TABLES:
+            c.execute(text(f"TRUNCATE TABLE {t}"))
+        c.execute(text("SET FOREIGN_KEY_CHECKS=1"))
+
+
+@pytest.fixture()
+def client(engine):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    return TestClient(app)
