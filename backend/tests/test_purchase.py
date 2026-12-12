@@ -1,14 +1,11 @@
 import hashlib
-import threading
-
 import pytest
-from sqlalchemy.orm import sessionmaker
-
 from app.models import Category, Order, Product, ProductStock, Transaction, User
 from app.services.purchase import (
     InsufficientBalance, InvalidQuantity, OutOfStock, ProductNotFound, get_order_accounts, purchase,
 )
 from tests.conftest import make_headers
+from tests.helpers import add_user, fresh, run_threads
 
 
 def seed(session, balance=20000, price=5000, stock=("a|1", "b|2", "c|3"), email="khach@shop.com"):
@@ -23,16 +20,6 @@ def seed(session, balance=20000, price=5000, stock=("a|1", "b|2", "c|3"), email=
                                  data_hash=hashlib.sha256(line.encode()).hexdigest()))
     session.commit()
     return user.id, product.id
-
-
-def add_user(session, email, balance):
-    u = User(email=email, password_hash="x", api_key=hashlib.md5(email.encode()).hexdigest(), balance=balance)
-    session.add(u); session.commit()
-    return u.id
-
-
-def fresh(engine):
-    return sessionmaker(bind=engine, expire_on_commit=False)()
 
 
 def test_purchase_success_moves_stock_and_balance(session):
@@ -99,26 +86,6 @@ def test_purchase_uses_locked_fresh_balance_not_stale_session(engine, session):
     other.commit(); other.close()
     with pytest.raises(InsufficientBalance):
         purchase(session, uid, pid, 1)
-
-
-def run_threads(engine, jobs):
-    """jobs: list các hàm nhận session; chạy đồng thời, trả về danh sách kết quả ('ok' hoặc tên lỗi)."""
-    barrier, results = threading.Barrier(len(jobs)), []
-
-    def worker(job):
-        s = fresh(engine)
-        try:
-            barrier.wait()
-            job(s)
-            results.append("ok")
-        except Exception as e:  # noqa: BLE001
-            results.append(type(e).__name__)
-        finally:
-            s.close()
-
-    threads = [threading.Thread(target=worker, args=(j,)) for j in jobs]
-    [t.start() for t in threads]; [t.join() for t in threads]
-    return results
 
 
 def test_two_buyers_last_item(engine, session):
