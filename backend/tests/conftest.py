@@ -47,3 +47,24 @@ def client(engine, session):
     from fastapi.testclient import TestClient
     from app.main import app
     return TestClient(app)
+
+
+def make_headers(client, session, email, role="user", password="matkhau123"):
+    """Đăng ký, (tùy chọn) nâng quyền, đăng nhập, trả về header Authorization."""
+    from app.models import User
+    client.post("/auth/register", json={"email": email, "password": password})
+    if role != "user":
+        session.query(User).filter_by(email=email).update({"role": role})
+        session.commit()
+    token = client.post("/auth/login", json={"email": email, "password": password}).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def admin_headers(client, session):
+    return make_headers(client, session, "admin@shop.com", role="admin")
+
+
+@pytest.fixture()
+def user_headers(client, session):
+    return make_headers(client, session, "khach@shop.com")
