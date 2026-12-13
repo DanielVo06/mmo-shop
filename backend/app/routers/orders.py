@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.limiter import BUY_LIMIT, limiter, user_or_ip
 from app.models import Order, ProductStock, User
 from app.security import get_current_user
 from app.services.purchase import (
@@ -19,7 +20,8 @@ class BuyIn(BaseModel):
 
 
 @router.post("/buy")
-def buy(body: BuyIn, user: User = Depends(get_current_user), session: Session = Depends(get_session)) -> dict:
+@limiter.limit(BUY_LIMIT, key_func=user_or_ip)
+def buy(request: Request, body: BuyIn, user: User = Depends(get_current_user), session: Session = Depends(get_session)) -> dict:
     try:
         order = purchase(session, user.id, body.product_id, body.quantity)
     except ProductNotFound:

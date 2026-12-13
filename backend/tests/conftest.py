@@ -68,3 +68,14 @@ def admin_headers(client, session):
 @pytest.fixture()
 def user_headers(client, session):
     return make_headers(client, session, "khach@shop.com")
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """Bộ đếm rate limit nằm trong bộ nhớ: xóa trước mỗi test để các test không ảnh hưởng nhau."""
+    try:
+        from app.limiter import limiter
+        limiter.reset()
+    except ImportError:
+        pass
+    yield

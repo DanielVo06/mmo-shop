@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.limiter import LOGIN_LIMIT, limiter
 from app.models import User
 from app.security import (
     create_token, get_current_user, hash_password, new_api_key, verify_password,
@@ -44,7 +45,8 @@ def register(body: Credentials, session: Session = Depends(get_session)) -> dict
 
 
 @router.post("/login")
-def login(body: Credentials, session: Session = Depends(get_session)) -> dict:
+@limiter.limit(LOGIN_LIMIT)
+def login(request: Request, body: Credentials, session: Session = Depends(get_session)) -> dict:
     user = session.scalar(select(User).where(User.email == body.email))
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "Sai email hoặc mật khẩu")
