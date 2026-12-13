@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.models import Category, Product
 from app.security import require_admin
-from app.services.refund import AlreadyRefunded, NotSold, StockNotFound, refund_dead
+from app.services.refund import AlreadyRefunded, NotSold, StockNotFound, refund_dead, refund_dead_lines
+from app.stock_parser import parse_stock_lines
 from app.services.stats import dashboard
 from app.services.stock import import_stock
 
@@ -68,3 +70,18 @@ def mark_dead(stock_id: int, session: Session = Depends(get_session)) -> dict:
         raise HTTPException(409, "Tài khoản này chưa được bán")
     except AlreadyRefunded:
         raise HTTPException(409, "Tài khoản này đã hoàn tiền rồi")
+
+
+MAX_BULK_LINES = 500
+
+
+@router.get("/categories")
+def list_categories(session: Session = Depends(get_session)) -> list[dict]:
+    return [{"id": c.id, "name": c.name} for c in session.scalars(select(Category).order_by(Category.id))]
+
+
+@router.post("/stock/dead-bulk")
+def mark_dead_bulk(body: StockIn, session: Session = Depends(get_session)) -> dict:
+    if len(parse_stock_lines(body.text)) > MAX_BULK_LINES:
+        raise HTTPException(422, f"Tối đa {MAX_BULK_LINES} dòng mỗi lần")
+    return {"results": refund_dead_lines(session, body.text)}

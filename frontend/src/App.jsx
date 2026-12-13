@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { getToken, request, setToken } from "./api";
 import { vnd } from "./lib/format";
+import Admin from "./pages/Admin";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Orders from "./pages/Orders";
 import Topup from "./pages/Topup";
 
 const PAGES = [["home", "Trang chủ"], ["orders", "Đơn hàng"], ["topup", "Nạp tiền"]];
+const ADMIN_PAGE = ["admin", "Quản trị"];
 
 function Shell({ onLogout }) {
   const [page, setPage] = useState("home");
@@ -25,13 +27,14 @@ function Shell({ onLogout }) {
         </div>
       </header>
       <nav className="mb-4 flex gap-4 border-b">
-        {PAGES.map(([id, label]) => (
+        {(me?.role === "admin" ? [...PAGES, ADMIN_PAGE] : PAGES).map(([id, label]) => (
           <button key={id} onClick={() => setPage(id)} className={`pb-2 ${page === id ? "border-b-2 border-blue-600 font-semibold" : "text-gray-600"}`}>{label}</button>
         ))}
       </nav>
       {page === "home" && <Home refreshMe={refreshMe} />}
       {page === "orders" && <Orders />}
       {page === "topup" && me && <Topup me={me} refreshMe={refreshMe} />}
+      {page === "admin" && me?.role === "admin" && <Admin />}
     </div>
   );
 }
