@@ -1,0 +1,16 @@
+# Đặt tại /etc/systemd/system/mmo-backend.service
+[Unit]
+Description=MMO Shop backend (FastAPI)
+After=network.target mysql.service
+
+[Service]
+User=mmo
+WorkingDirectory=/opt/mmo-shop/backend
+EnvironmentFile=/opt/mmo-shop/backend/.env
+# Chỉ 1 worker: bộ đếm rate limit nằm trong bộ nhớ. --proxy-headers để thấy IP khách thật sau Nginx.
+ExecStart=/opt/mmo-shop/backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

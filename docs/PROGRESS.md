@@ -4,7 +4,7 @@ Web bán tài khoản/key tự động. Kế hoạch gốc 12 task (xem bộ nh�
 Stack: FastAPI + SQLAlchemy 2 + MySQL 8 (Docker) | React (Vite) + Tailwind 4 | Vitest.
 
 ## Trạng thái
-Task 1 đến 11 đã xong (backend 106 test, frontend 15 test). **Còn Task 12: deploy** (VPS Ubuntu, Nginx, systemd, Certbot).
+Task 1 đến 12 đã viết xong (backend 106 test, frontend 15 test). Task 12 (deploy): file cấu hình và hướng dẫn trong `deploy/`, việc chạy trên VPS do chủ dự án làm theo `deploy/README.md`.
 
 ## Chạy test
 - MySQL: `docker compose up -d` (thư mục gốc), chờ 30 giây.
@@ -22,12 +22,8 @@ Task 1 đến 11 đã xong (backend 106 test, frontend 15 test). **Còn Task 12:
 - Rate limit: `/auth/login` 10 lần mỗi phút theo IP, `/buy` 30 lần mỗi phút theo user (đếm trong bộ nhớ).
 - Frontend thêm trang Quản trị: danh mục, sản phẩm, nhập kho, dashboard, hoàn tiền.
 
-## Việc cần làm khi deploy (Task 12)
-- Biến môi trường backend: `DATABASE_URL`, `JWT_SECRET` (chuỗi dài ngẫu nhiên), `WEBHOOK_SECRET`, `TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`, `SHOP_UTC_OFFSET_HOURS`. Không đưa lên GitHub.
-- Frontend build cần `frontend/.env`: `VITE_BANK_CODE`, `VITE_BANK_ACCOUNT`, `VITE_BANK_NAME`.
-- Chạy uvicorn với `--proxy-headers` để rate limit thấy đúng IP khách khi đứng sau Nginx.
-- Tạo admin: đăng ký tài khoản rồi `UPDATE users SET role='admin' WHERE email='...';`.
-- Tạo bảng trên server bằng `backend/app/schema.sql`.
+## Deploy
+Xem `deploy/README.md` (Nginx, systemd, Certbot, SePay, Telegram, sao lưu). Backend chỉ chạy 1 worker vì rate limit đếm trong bộ nhớ.
 
 ## Chuyển sang chat khác
-`git archive --format=zip -o mmo-shop.zip HEAD` ở thư mục gốc, đính kèm vào chat mới kèm tin nhắn: làm tiếp Task 12 theo `docs/PROGRESS.md`.
+`git archive --format=zip -o mmo-shop.zip HEAD` ở thư mục gốc, đính kèm vào chat mới kèm tin nhắn: làm tiếp theo `docs/PROGRESS.md`.
