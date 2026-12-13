@@ -1,7 +1,13 @@
-from sqlalchemy import select
+import logging
+
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Order, Product, ProductStock, Transaction, User
+from app.services.notify import LARGE_ORDER_VND, send_telegram, vnd
+from app.services.stats import LOW_STOCK_THRESHOLD
+
+log = logging.getLogger("purchase")
 
 MAX_QUANTITY = 1000
 
@@ -63,10 +69,27 @@ def purchase(session: Session, user_id: int, product_id: int, quantity: int) -> 
             stock.order_id = order.id
         session.add(Transaction(user_id=user_id, type="purchase", amount=-total, balance_after=user.balance))
         session.commit()
-        return order
     except Exception:
         session.rollback()
         raise
+    _notify_after_purchase(session, order, user, product)  # chỉ gửi sau khi đã COMMIT; lỗi ở đây không ảnh hưởng đơn
+    return order
+
+
+def _notify_after_purchase(session: Session, order: Order, user: User, product: Product) -> None:
+    try:
+        if order.total >= LARGE_ORDER_VND:
+            send_telegram(f"🛒 Đơn lớn #{order.id}\n{user.email} mua {order.quantity} × {product.name}\nTổng {vnd(order.total)}")
+        remaining = session.scalar(
+            select(func.count()).select_from(ProductStock)
+            .where(ProductStock.product_id == product.id, ProductStock.status == "available")
+        )
+        if remaining == 0:
+            send_telegram(f"⚠️ HẾT HÀNG: {product.name}")
+        elif remaining <= LOW_STOCK_THRESHOLD:
+            send_telegram(f"⚠️ Sắp hết hàng: {product.name}\nCòn {remaining}")
+    except Exception:  # noqa: BLE001
+        log.exception("không gửi được thông báo sau khi mua hàng")
 
 
 def get_order_accounts(session: Session, order_id: int) -> list[str]:
