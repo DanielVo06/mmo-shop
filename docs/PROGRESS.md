@@ -10,7 +10,8 @@ Task 1 đến 12 đã viết xong (backend 118 test, frontend 19 test). Task 12 
 - Quản lý user (tab Quản trị > Người dùng): tìm theo email, xem lịch sử, cộng/trừ tiền tay (bắt buộc ghi lý do, có báo Telegram, không cho số dư âm), khóa/mở khóa tài khoản (user bị khóa không đăng nhập được, token cũ bị từ chối, nhưng vẫn nhận tiền nạp). Giao dịch loại `adjust` có cột `note`.
 - Thống kê theo ngày (tab Thống kê, `GET /admin/stats?days=`): đơn, tiền bán, tiền hoàn, doanh thu ròng, tiền khách nạp; tính theo giờ cửa hàng.
 - **Database tạo trước khi có tính năng này phải chạy `backend/migrations/001_user_admin.sql` một lần** (database mới tạo từ `schema.sql` đã có sẵn).
-- Chưa làm: Casso/PayOS (hiện chỉ SePay).
+- Chưa làm: Casso/PayOS (hiện chỉ SePay). Đã cân nhắc, chủ dự án chọn dùng SePay trước.
+- Giao diện khách (đăng nhập, cửa hàng, đơn hàng, nạp tiền) đã thiết kế lại: nền sáng, màu cobalt, font Be Vietnam Pro (gói `@fontsource/be-vietnam-pro`, cần `npm install`), chuyển động vừa phải (đếm số tồn kho, danh sách hiện lần lượt, hộp thoại mua). Màu và font khai báo trong `frontend/src/index.css`. Trang Quản trị chưa thiết kế lại, chỉ đổi cùng màu chủ đạo.
 
 ## Chạy test
 - MySQL: `docker compose up -d` (thư mục gốc), chờ 30 giây.
