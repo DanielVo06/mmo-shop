@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+UTC_INIT = {"init_command": "SET time_zone='+00:00'"}  # created_at luôn lưu giờ UTC, không phụ thuộc cấu hình máy chủ
+engine = create_engine(get_settings().database_url, pool_pre_ping=True, connect_args=UTC_INIT)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 

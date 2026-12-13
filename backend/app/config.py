@@ -9,6 +9,7 @@ class Settings:
     webhook_secret: str
     telegram_token: str
     telegram_chat_id: str
+    shop_utc_offset_hours: int
 
 
 def get_settings() -> Settings:
@@ -18,4 +19,5 @@ def get_settings() -> Settings:
         webhook_secret=os.environ.get("WEBHOOK_SECRET", "dev-webhook"),
         telegram_token=os.environ.get("TELEGRAM_TOKEN", ""),
         telegram_chat_id=os.environ.get("TELEGRAM_CHAT_ID", ""),
+        shop_utc_offset_hours=int(os.environ.get("SHOP_UTC_OFFSET_HOURS", "7")),
     )

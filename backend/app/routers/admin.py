@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.models import Category, Product
 from app.security import require_admin
+from app.services.refund import AlreadyRefunded, NotSold, StockNotFound, refund_dead
+from app.services.stats import dashboard
 from app.services.stock import import_stock
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -49,3 +51,20 @@ def add_stock(product_id: int, body: StockIn, session: Session = Depends(get_ses
         raise HTTPException(404, "Sản phẩm không tồn tại")
     result = import_stock(session, product_id, body.text)
     return {"added": result.added, "skipped_duplicate": result.skipped_duplicate}
+
+
+@router.get("/dashboard")
+def get_dashboard(session: Session = Depends(get_session)) -> dict:
+    return dashboard(session)
+
+
+@router.post("/stock/{stock_id}/dead")
+def mark_dead(stock_id: int, session: Session = Depends(get_session)) -> dict:
+    try:
+        return {"refunded": refund_dead(session, stock_id)}
+    except StockNotFound:
+        raise HTTPException(404, "Dòng kho không tồn tại")
+    except NotSold:
+        raise HTTPException(409, "Tài khoản này chưa được bán")
+    except AlreadyRefunded:
+        raise HTTPException(409, "Tài khoản này đã hoàn tiền rồi")

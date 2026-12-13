@@ -15,7 +15,7 @@ TABLES = ["transactions", "orders", "product_stocks", "products", "categories", 
 
 @pytest.fixture(scope="session")
 def engine():
-    eng = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+    eng = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True, connect_args={"init_command": "SET time_zone='+00:00'"})
     with eng.begin() as c:
         c.execute(text("SET FOREIGN_KEY_CHECKS=0"))
         for t in TABLES:
