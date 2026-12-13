@@ -1,6 +1,6 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, literal_column, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -39,3 +39,35 @@ def dashboard(session: Session, now_utc: datetime | None = None) -> dict:
         "total_user_balance": int(balances),
         "low_stock": [{"product_id": pid, "name": name, "in_stock": int(n)} for pid, name, n in low],
     }
+
+
+def daily_stats(session: Session, days: int, now_utc: datetime | None = None) -> list[dict]:
+    """Thống kê `days` ngày gần nhất (tính theo giờ cửa hàng), đủ mọi ngày kể cả ngày không có giao dịch."""
+    session.commit()
+    off = int(get_settings().shop_utc_offset_hours)
+    now_utc = now_utc or datetime.now(timezone.utc).replace(tzinfo=None)
+    first_day = (now_utc + timedelta(hours=off)).date() - timedelta(days=days - 1)
+    start_utc = datetime.combine(first_day, time.min) - timedelta(hours=off)
+    day = func.date(func.date_add(Transaction.created_at, literal_column(f"INTERVAL {off} HOUR")))
+    rows = session.execute(
+        select(day, Transaction.type, func.sum(Transaction.amount), func.count())
+        .where(Transaction.type.in_(("purchase", "refund", "topup")), Transaction.created_at >= start_utc)
+        .group_by(day, Transaction.type)
+    ).all()
+    out = {
+        (first_day + timedelta(days=i)).isoformat(): {"date": (first_day + timedelta(days=i)).isoformat(), "orders": 0, "sales": 0, "refunds": 0, "net": 0, "topups": 0}
+        for i in range(days)
+    }
+    for d, type_, total, count in rows:
+        row = out.get(str(d))
+        if row is None:
+            continue
+        if type_ == "purchase":
+            row["orders"], row["sales"] = int(count), -int(total)
+        elif type_ == "refund":
+            row["refunds"] = int(total)
+        else:
+            row["topups"] = int(total)
+    for row in out.values():
+        row["net"] = row["sales"] - row["refunds"]
+    return list(out.values())

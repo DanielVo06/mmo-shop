@@ -5,6 +5,7 @@ CREATE TABLE users (
   balance BIGINT NOT NULL DEFAULT 0,
   api_key CHAR(32) NOT NULL UNIQUE,
   role ENUM('user','admin') NOT NULL DEFAULT 'user',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -50,10 +51,11 @@ CREATE TABLE product_stocks (
 CREATE TABLE transactions (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
-  type ENUM('topup','purchase','refund') NOT NULL,
+  type ENUM('topup','purchase','refund','adjust') NOT NULL,
   amount BIGINT NOT NULL,
   balance_after BIGINT NOT NULL,
   ref VARCHAR(64) NULL UNIQUE,
+  note VARCHAR(255) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_tx_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -48,6 +48,8 @@ def get_current_user(
         raise HTTPException(401, "Token không hợp lệ")
     if user is None:
         raise HTTPException(401, "Token không hợp lệ")
+    if not user.is_active:
+        raise HTTPException(403, "Tài khoản đã bị khóa")
     return user
 
 

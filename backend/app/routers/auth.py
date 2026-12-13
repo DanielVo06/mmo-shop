@@ -50,6 +50,8 @@ def login(request: Request, body: Credentials, session: Session = Depends(get_se
     user = session.scalar(select(User).where(User.email == body.email))
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "Sai email hoặc mật khẩu")
+    if not user.is_active:
+        raise HTTPException(403, "Tài khoản đã bị khóa")
     return {"access_token": create_token(user.id), "token_type": "bearer"}
 
 

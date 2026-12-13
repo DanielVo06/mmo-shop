@@ -18,7 +18,7 @@ def test_my_transactions_own_only_newest_first(client, session):
     session.commit()
     rows = client.get("/me/transactions", headers=h).json()
     assert [r["type"] for r in rows] == ["refund", "purchase", "topup"]
-    assert set(rows[0]) == {"id", "type", "amount", "balance_after", "created_at"}
+    assert set(rows[0]) == {"id", "type", "amount", "balance_after", "note", "created_at"}
     assert all(r["amount"] != 999 for r in rows)
 
 

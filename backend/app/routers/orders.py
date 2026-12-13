@@ -60,6 +60,6 @@ def my_transactions(user: User = Depends(get_current_user), session: Session = D
         select(Transaction).where(Transaction.user_id == user.id).order_by(Transaction.id.desc()).limit(100)
     ).all()
     return [
-        {"id": t.id, "type": t.type, "amount": t.amount, "balance_after": t.balance_after, "created_at": t.created_at.isoformat()}
+        {"id": t.id, "type": t.type, "amount": t.amount, "balance_after": t.balance_after, "note": t.note, "created_at": t.created_at.isoformat()}
         for t in rows
     ]

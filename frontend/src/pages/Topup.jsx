@@ -8,7 +8,7 @@ const BANK = {
   account: import.meta.env.VITE_BANK_ACCOUNT || "0000000000",
   name: import.meta.env.VITE_BANK_NAME || "TEN CHU TAI KHOAN",
 };
-const LABELS = { topup: "Nạp tiền", purchase: "Mua hàng", refund: "Hoàn tiền" };
+const LABELS = { topup: "Nạp tiền", purchase: "Mua hàng", refund: "Hoàn tiền", adjust: "Điều chỉnh" };
 
 export default function Topup({ me, refreshMe }) {
   const [amount, setAmount] = useState("");
@@ -39,7 +39,7 @@ export default function Topup({ me, refreshMe }) {
           <tbody>
             {history.map((t) => (
               <tr key={t.id} className="border-b">
-                <td className="p-1">{LABELS[t.type] ?? t.type}</td>
+                <td className="p-1">{LABELS[t.type] ?? t.type}{t.note ? ` (${t.note})` : ""}</td>
                 <td className={`p-1 ${t.amount < 0 ? "text-red-600" : "text-green-700"}`}>{t.amount > 0 ? "+" : "-"}{vnd(Math.abs(t.amount))}</td>
                 <td className="p-1">{vnd(t.balance_after)}</td>
                 <td className="p-1">{new Date(t.created_at + "Z").toLocaleString("vi-VN")}</td>

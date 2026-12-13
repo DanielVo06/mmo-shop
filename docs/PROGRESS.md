@@ -4,7 +4,13 @@ Web bán tài khoản/key tự động. Kế hoạch gốc 12 task (xem bộ nh�
 Stack: FastAPI + SQLAlchemy 2 + MySQL 8 (Docker) | React (Vite) + Tailwind 4 | Vitest.
 
 ## Trạng thái
-Task 1 đến 12 đã viết xong (backend 106 test, frontend 15 test). Task 12 (deploy): file cấu hình và hướng dẫn trong `deploy/`, việc chạy trên VPS do chủ dự án làm theo `deploy/README.md`.
+Task 1 đến 12 đã viết xong (backend 118 test, frontend 19 test). Task 12 (deploy): file cấu hình và hướng dẫn trong `deploy/`, việc chạy trên VPS do chủ dự án làm theo `deploy/README.md`.
+
+## Mở rộng sau plan gốc
+- Quản lý user (tab Quản trị > Người dùng): tìm theo email, xem lịch sử, cộng/trừ tiền tay (bắt buộc ghi lý do, có báo Telegram, không cho số dư âm), khóa/mở khóa tài khoản (user bị khóa không đăng nhập được, token cũ bị từ chối, nhưng vẫn nhận tiền nạp). Giao dịch loại `adjust` có cột `note`.
+- Thống kê theo ngày (tab Thống kê, `GET /admin/stats?days=`): đơn, tiền bán, tiền hoàn, doanh thu ròng, tiền khách nạp; tính theo giờ cửa hàng.
+- **Database tạo trước khi có tính năng này phải chạy `backend/migrations/001_user_admin.sql` một lần** (database mới tạo từ `schema.sql` đã có sẵn).
+- Chưa làm: Casso/PayOS (hiện chỉ SePay).
 
 ## Chạy test
 - MySQL: `docker compose up -d` (thư mục gốc), chờ 30 giây.
